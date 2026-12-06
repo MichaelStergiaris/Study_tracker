@@ -1,0 +1,19 @@
+# Compiled Java files
+*.class
+out/
+bin/
+
+# Local user data
+tasks.csv
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
