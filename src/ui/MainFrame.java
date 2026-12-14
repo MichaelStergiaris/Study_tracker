@@ -6,6 +6,7 @@ import model.TaskManager;
 import model.TaskStatus;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -48,6 +49,7 @@ public class MainFrame extends JFrame {
     private JTextField courseField;
     private JTextField deadlineField;
     private JLabel statusLabel;
+    private PomodoroPanel pomodoroPanel;
 
     public MainFrame() {
         this(new TaskManager(), new FileStorage());
@@ -80,8 +82,8 @@ public class MainFrame extends JFrame {
 
     private void initUI() {
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(960, 640));
-        setSize(1120, 720);
+        setMinimumSize(new Dimension(1020, 640));
+        setSize(1160, 720);
         setLocationRelativeTo(null);
 
         JPanel root = new JPanel(new BorderLayout(0, 12));
@@ -103,6 +105,9 @@ public class MainFrame extends JFrame {
             @Override
             public void windowClosing(WindowEvent e) {
                 if (saveTasks(true)) {
+                    if (pomodoroPanel != null) {
+                        pomodoroPanel.stopTimer();
+                    }
                     dispose();
                     System.exit(0);
                 } else {
@@ -114,6 +119,9 @@ public class MainFrame extends JFrame {
                             JOptionPane.WARNING_MESSAGE
                     );
                     if (choice == JOptionPane.YES_OPTION) {
+                        if (pomodoroPanel != null) {
+                            pomodoroPanel.stopTimer();
+                        }
                         dispose();
                         System.exit(0);
                     }
@@ -123,23 +131,32 @@ public class MainFrame extends JFrame {
     }
 
     private JPanel createHeaderPanel() {
-        JPanel header = new JPanel(new BorderLayout());
+        JPanel header = new JPanel(new BorderLayout(16, 0));
         header.setBackground(Color.WHITE);
         header.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(215, 220, 228)),
                 BorderFactory.createEmptyBorder(12, 16, 12, 16)
         ));
 
+        JPanel titlesPanel = new JPanel();
+        titlesPanel.setLayout(new BoxLayout(titlesPanel, BoxLayout.Y_AXIS));
+        titlesPanel.setOpaque(false);
+
         JLabel titleLabel = new JLabel("Study & Task Tracker");
         titleLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
         titleLabel.setForeground(new Color(30, 41, 59));
 
         JLabel subtitleLabel = new JLabel("Kanban 3 Στηλών • To Do / In Progress / Done");
-        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
         subtitleLabel.setForeground(new Color(100, 116, 139));
 
-        header.add(titleLabel, BorderLayout.WEST);
-        header.add(subtitleLabel, BorderLayout.EAST);
+        titlesPanel.add(titleLabel);
+        titlesPanel.add(subtitleLabel);
+
+        pomodoroPanel = new PomodoroPanel();
+
+        header.add(titlesPanel, BorderLayout.WEST);
+        header.add(pomodoroPanel, BorderLayout.EAST);
         return header;
     }
 
