@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -37,27 +38,35 @@ public class FileStorage {
     }
 
     public void save(List<Task> tasks) throws IOException {
-        Path parent = filePath.getParent();
+        Path parent = filePath.toAbsolutePath().getParent();
         if (parent != null && !Files.exists(parent)) {
             Files.createDirectories(parent);
         }
 
-        try (BufferedWriter writer = Files.newBufferedWriter(filePath, StandardCharsets.UTF_8)) {
-            writer.write(CSV_HEADER);
-            writer.newLine();
-
-            for (Task task : tasks) {
-                String deadlineText = (task.getDeadline() == null) ? "" : task.getDeadline().toString();
-                String line = String.join(",",
-                        escapeCsv(task.getId()),
-                        escapeCsv(task.getTitle()),
-                        escapeCsv(task.getCourse()),
-                        escapeCsv(deadlineText),
-                        escapeCsv(task.getStatus().name())
-                );
-                writer.write(line);
+        List<Task> safeTasks = (tasks == null) ? List.of() : tasks;
+        Path tempFile = Files.createTempFile(parent, "tasks-", ".tmp");
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(tempFile, StandardCharsets.UTF_8)) {
+                writer.write(CSV_HEADER);
                 writer.newLine();
+
+                for (Task task : safeTasks) {
+                    String deadlineText = (task.getDeadline() == null) ? "" : task.getDeadline().toString();
+                    String line = String.join(",",
+                            escapeCsv(task.getId()),
+                            escapeCsv(task.getTitle()),
+                            escapeCsv(task.getCourse()),
+                            escapeCsv(deadlineText),
+                            escapeCsv(task.getStatus().name())
+                    );
+                    writer.write(line);
+                    writer.newLine();
+                }
             }
+            Files.move(tempFile, filePath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            Files.deleteIfExists(tempFile);
+            throw e;
         }
     }
 
@@ -74,6 +83,9 @@ public class FileStorage {
             while ((line = reader.readLine()) != null) {
                 if (firstLine) {
                     firstLine = false;
+                    if (!line.isEmpty() && line.charAt(0) == '\uFEFF') {
+                        line = line.substring(1);
+                    }
                     if (line.trim().equalsIgnoreCase(CSV_HEADER)) {
                         continue;
                     }

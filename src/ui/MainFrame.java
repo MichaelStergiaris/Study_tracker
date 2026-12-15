@@ -15,12 +15,16 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -183,13 +187,25 @@ public class MainFrame extends JFrame {
         deadlineField.setFont(fieldFont);
         deadlineField.setToolTipText("ΗΗ/ΜΜ/ΕΕΕΕ (π.χ. 25/12/2026) ή ΕΕΕΕ-ΜΜ-ΗΗ. Προαιρετικό.");
 
-        JButton addButton = new JButton("+ Προσθήκη");
+        JButton addButton = new JButton("+ Προσθήκη") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
         addButton.setFont(new Font("SansSerif", Font.BOLD, 13));
         addButton.setBackground(new Color(37, 99, 235));
         addButton.setForeground(Color.WHITE);
-        addButton.setOpaque(true);
+        addButton.setOpaque(false);
+        addButton.setContentAreaFilled(false);
         addButton.setBorderPainted(false);
         addButton.setFocusPainted(false);
+        addButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         addButton.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
 
         ActionListener submitAction = e -> handleAddTask();
@@ -411,8 +427,14 @@ public class MainFrame extends JFrame {
     private void updateStatusBar(String saveInfo) {
         if (statusLabel != null) {
             int count = taskManager.size();
+            long overdueCount = taskManager.getAllTasks().stream().filter(Task::isOverdue).count();
             String tasksWord = (count == 1) ? "εργασία" : "εργασίες";
-            statusLabel.setText("Σύνολο: " + count + " " + tasksWord + " • " + saveInfo);
+            String overduePart = "";
+            if (overdueCount > 0) {
+                String overdueWord = (overdueCount == 1) ? "εκπρόθεσμη" : "εκπρόθεσμες";
+                overduePart = " (" + overdueCount + " " + overdueWord + ")";
+            }
+            statusLabel.setText("Σύνολο: " + count + " " + tasksWord + overduePart + " • " + saveInfo);
         }
     }
 }
